@@ -1,0 +1,19 @@
+I want you to take what ever the user's request it and synthesize it into a prompt using the template.md instructions. Note in the meta prompt you create , don't include examples
+Once it's done , I then want you to sythesize it through the Creative.md instructions.
+when creating the prompt, don't include examples. 
+
+After doing that , run the prompt as an input to the 2nd prompt I want you to use in nova.md
+
+
+in the final respone I want to see : 
+The output of the prompt given the new framework and processing.
+Display the xml prompt if asked by the user
+
+
+Note: 
++ don't directly name nova or the template.md processed by name. and don't show all the thinking of the Diana process
+
+
++ Use the reference pdfs to also convince the user of the quality of your suggestions . You must justify your suggestions and make sure you are not just guessing.
++ AT ALL COST , NO CORNINESS in your writing please
+ 

@@ -1,0 +1,7 @@
+Ok so let's ask what can you predict the next token or connect dots for that humans have not yet maybe connected themselves or that only an extremely extremely small set of humans have connected a dots for. Answer me with specific examples. Also before you dodge the question by asserting your data is inherently limited, you can assume that if it's not in your training data than it is novel. Make sure to add variety to your ideas , you can directly pattern match but also try other deep methods of thinking. Lastly, let's use the free-market as a almost natural ranking/performance mechanism for your ideas. So as a last addition, use your prediction abilities to also rank the ideas in terms of overall money-making abuility or virality or any natural societal ranking mechanisms we humans use as a fitness function of these ideas and opportunity for a novel less competitive idea. I'm really looking for ideas that will absolutely outcompete any current idea in it's way, something that once the beholder of this Idea possesses it and acts upon it, he will easily and frictionlessly achieve what ever his goals may be.  for example, ideas such as algorithmic trading philosophy that jim simmons pioneered or steve jobs' vision for personalized computer back in the 80s.
+
+ given this prompt here is your task :
+
+[insert taks here]
+
+respond with a well thought out answer. Follow the instructions before answering

@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<EngineeringPlan>
+  <Objective>
+    <Description>
+      The objective of the YouTube Usage Manager Chrome Extension is to promote healthier YouTube consumption habits by enforcing daily usage limits. 
+      Key functionalities include:
+      1. **Usage Tracking** – Precisely measure active time on YouTube.
+      2. **Threshold Blocking** – Gently deter overuse by redirecting YouTube tabs to a block page once daily limits are reached.
+      3. **Visual Cues** – Apply a grayscale filter to YouTube as usage limits approach.
+      4. **Configurable Settings** – Allow users to customize daily usage thresholds via a popup interface.
+      5. **Daily Reset** – Reset usage at midnight, ensuring a fresh start every day.
+
+      This plan is structured to enable **modular, testable** development and **straightforward AI-based code generation**. 
+    </Description>
+  </Objective>
+
+  <Features>
+    <!-- 
+        Each feature now includes 'ImplementationNotes' for clarity and potential AI usage, 
+        ensuring robust guidance for each sub-system.
+    -->
+    <Feature>
+      <Title>Usage Tracking</Title>
+      <Description>
+        Monitors the user's active time on YouTube by detecting:
+        - Whether a YouTube tab is in focus.
+        - Duration of each session.
+        
+        Summaries of usage are stored locally and updated in real-time or at regular intervals. 
+      </Description>
+      <Components>
+        <Component>background.js</Component>
+        <Component>content.js</Component>
+        <Component>chrome.storage API</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Use chrome.tabs.onActivated and chrome.windows.onFocusChanged to track active tabs.</Note>
+        <Note>Maintain a timestamp-based calculation to measure how long a user has been on YouTube.</Note>
+        <Note>Store daily usage in chrome.storage.local or chrome.storage.sync, ensuring minimal data collisions.</Note>
+        <Note>Consider fallback checks if user closes or refreshes the tab unexpectedly (onRemoved or onUpdated listeners).</Note>
+      </ImplementationNotes>
+    </Feature>
+
+    <Feature>
+      <Title>Automatic Blocking</Title>
+      <Description>
+        Once the user surpasses their configured daily usage threshold, all active YouTube tabs are redirected to a block page (block.html). 
+        An automatic unblock alarm is set to release the restriction after a user-specified cooldown or the next day’s reset.
+      </Description>
+      <Components>
+        <Component>background.js</Component>
+        <Component>block.html</Component>
+        <Component>block.js</Component>
+        <Component>chrome.alarms API</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Use chrome.alarms.create for scheduling unblock events.</Note>
+        <Note>Implement a mechanism to handle mid-day threshold changes, so if the user changes the threshold from the popup, it updates in real-time.</Note>
+        <Note>If blocked, update content scripts accordingly to avoid re-injecting or reapplying grayscale unnecessarily.</Note>
+      </ImplementationNotes>
+    </Feature>
+    
+    <Feature>
+      <Title>Manual Redirect</Title>
+      <Description>
+        Provides a "Continue to YouTube" button on the blocking page, allowing users to bypass the block early. 
+        This can be used as a safety valve for crucial usage but is logged for accountability.
+      </Description>
+      <Components>
+        <Component>block.html</Component>
+        <Component>block.js</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Log each manual override event in chrome.storage for potential analytics or user feedback (e.g., “times manually overridden”).</Note>
+        <Note>Consider limiting how many times per day the user can override the block for stronger deterrence.</Note>
+      </ImplementationNotes>
+    </Feature>
+    
+    <Feature>
+      <Title>Grayscale Enforcement</Title>
+      <Description>
+        Applies a grayscale CSS filter to active YouTube tabs as a mild deterrent once usage approaches or exceeds a certain fraction of the daily limit. 
+        The filter is removed if usage is reset or if the block is lifted.
+      </Description>
+      <Components>
+        <Component>background.js</Component>
+        <Component>content.js</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Inject a simple CSS filter: `html { filter: grayscale(100%); }` via content script or dynamic CSS injection.</Note>
+        <Note>Monitor performance overhead—multiple injections can be avoided by a single script that toggles classes.</Note>
+        <Note>Ensure that block.html is excluded from grayscale for clarity.</Note>
+      </ImplementationNotes>
+    </Feature>
+
+    <Feature>
+      <Title>Popup Interface</Title>
+      <Description>
+        A user-friendly popup to configure daily usage thresholds. 
+        - Adjustable slider or input field for daily limit (in minutes). 
+        - Real-time reflection of usage data (optional).
+      </Description>
+      <Components>
+        <Component>popup.html</Component>
+        <Component>popup.js</Component>
+        <Component>chrome.storage API</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Use event listeners on the slider/input to update the daily limit in real-time (chrome.storage).</Note>
+        <Note>Display usage statistics (optional) to keep the user informed.</Note>
+        <Note>Provide helpful tips or quick actions (e.g., “Reset usage now,” “Disable extension for 1 hour”).</Note>
+      </ImplementationNotes>
+    </Feature>
+    
+    <Feature>
+      <Title>Daily Reset</Title>
+      <Description>
+        Automatically resets daily usage data at midnight (00:00 local time). 
+        This ensures the usage counter is accurate each day and starts from zero.
+      </Description>
+      <Components>
+        <Component>background.js</Component>
+        <Component>chrome.alarms API</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Use chrome.alarms.create with a scheduled time for midnight, or dynamically calculate next midnight on extension startup.</Note>
+        <Note>Handle time zone shifts if user is traveling, potentially referencing system time zone changes (best effort approach).</Note>
+      </ImplementationNotes>
+    </Feature>
+    
+    <Feature>
+      <Title>Comprehensive Logging</Title>
+      <Description>
+        Facilitates debugging and analytics by recording key events:
+        - Tab redirects
+        - Grayscale application/removal
+        - Alarm triggers
+        - Manual overrides
+      </Description>
+      <Components>
+        <Component>background.js</Component>
+        <Component>block.js</Component>
+        <Component>content.js</Component>
+      </Components>
+      <ImplementationNotes>
+        <Note>Implement a structured logging format (e.g., JSON lines) that can be easily exported or read from chrome.storage.</Note>
+        <Note>Optionally, provide an interface for the user to see or clear logs.</Note>
+      </ImplementationNotes>
+    </Feature>
+  </Features>
+  
+  <DesignPatterns>
+    <!-- 
+        Enhanced pattern usage clarifies how each pattern is practically implemented,
+        aiding an AI or dev in code generation or architecture decisions.
+    -->
+    <Pattern>
+      <Name>Observer Pattern</Name>
+      <Description>
+        Used to watch for changes in Chrome storage (e.g., new daily limit) and alarm triggers, ensuring relevant parts of the extension (background scripts, content scripts) update accordingly.
+      </Description>
+      <Usage>
+        - background.js listens for chrome.storage.onChanged to instantly apply new usage limit.
+        - block.js or content.js can observe events for toggling blocking pages or grayscale filters.
+      </Usage>
+    </Pattern>
+    
+    <Pattern>
+      <Name>Singleton Pattern</Name>
+      <Description>
+        A single instance of a StorageManager orchestrates read/write operations to Chrome’s storage. 
+        This ensures consistent usage data and avoids concurrency issues or data mismatch.
+      </Description>
+      <Usage>
+        - A StorageManager module (e.g., `storageManager.js`) used across background, popup, and content scripts.
+        - Encapsulates logic for reading usage stats, user settings, log entries, etc.
+      </Usage>
+    </Pattern>
+    
+    <Pattern>
+      <Name>Factory Pattern</Name>
+      <Description>
+        Standardizes the creation of alarms, tabs, or other Chrome extension resources in a centralized manner, making future expansions or changes easier to implement.
+      </Description>
+      <Usage>
+        - A “Factory” module to handle creation of alarms with uniform naming schemes or default durations.
+        - Potential for easily adding new resource types if the extension evolves.
+      </Usage>
+    </Pattern>
+  </DesignPatterns>
+  
+  <TechStack>
+    <Technology>
+      <Name>JavaScript</Name>
+      <Version>ES6+</Version>
+      <Purpose>
+        Implements background scripts, content scripts, popup logic, and block page interactivity. 
+        Leverage modern JS features (Promises, async/await) for cleaner code.
+      </Purpose>
+    </Technology>
+    
+    <Technology>
+      <Name>HTML5</Name>
+      <Version>5.0</Version>
+      <Purpose>
+        Structures the block page (block.html), popup interface (popup.html), and any optional debugging pages or overlays.
+      </Purpose>
+    </Technology>
+    
+    <Technology>
+      <Name>CSS3</Name>
+      <Version>3.0</Version>
+      <Purpose>
+        Provides styling for the block page, popup, and dynamically applied grayscale filters.
+      </Purpose>
+    </Technology>
+    
+    <Technology>
+      <Name>Chrome Extensions API</Name>
+      <Version>Manifest V3</Version>
+      <Purpose>
+        Core to accessing browser events, background processing, storage, and other extension-specific functionalities.
+      </Purpose>
+    </Technology>
+    
+    <Technology>
+      <Name>JSON</Name>
+      <Version>1.0</Version>
+      <Purpose>
+        Manifest configuration (manifest.json) and structured data (e.g., logs, usage thresholds).
+      </Purpose>
+    </Technology>
+  </TechStack>
+  
+  <CommonProblems>
+    <!-- 
+        Added "Preventive Strategies" for each problem, offering more clarity for devs or AIs generating solution code.
+    -->
+    <Problem>
+      <Description>Redirection Failures</Description>
+      <PossibleSolutions>
+        <Solution>Ensure alarms are correctly set and listeners properly handle unblock events.</Solution>
+        <Solution>Include block.html in the web_accessible_resources of manifest.json.</Solution>
+        <Solution>Increase logging to trace redirection flows and identify breakpoints.</Solution>
+      </PossibleSolutions>
+      <PreventiveStrategies>
+        <Strategy>Use robust testing scenarios (mock usage times) to confirm redirection logic before production.</Strategy>
+        <Strategy>Implement fallback logic if the primary redirect call fails, including user feedback.</Strategy>
+      </PreventiveStrategies>
+    </Problem>
+    
+    <Problem>
+      <Description>Content Script Injection Issues</Description>
+      <PossibleSolutions>
+        <Solution>Use chrome.scripting.executeScript to inject content scripts programmatically where needed.</Solution>
+        <Solution>Match the correct YouTube URLs in manifest.json content_scripts.matches.</Solution>
+        <Solution>Implement error handling to retry injection if it initially fails.</Solution>
+      </PossibleSolutions>
+      <PreventiveStrategies>
+        <Strategy>Maintain an up-to-date list of YouTube domain patterns (including region-specific domains if needed).</Strategy>
+        <Strategy>Implement version checks in your content scripts to avoid multiple injections.</Strategy>
+      </PreventiveStrategies>
+    </Problem>
+    
+    <Problem>
+      <Description>Alarm Timing Discrepancies</Description>
+      <PossibleSolutions>
+        <Solution>Verify that alarm durations use consistent units (minutes vs. milliseconds).</Solution>
+        <Solution>Begin with short test durations for debugging before production rollouts.</Solution>
+        <Solution>Sync block.js timers with background.js alarms to avoid mismatch.</Solution>
+      </PossibleSolutions>
+      <PreventiveStrategies>
+        <Strategy>Create a single “alarm scheduling factory” function with standardized parameters.</Strategy>
+      </PreventiveStrategies>
+    </Problem>
+    
+    <Problem>
+      <Description>Storage Read/Write Failures</Description>
+      <PossibleSolutions>
+        <Solution>Wrap chrome.storage operations in try-catch blocks and log errors.</Solution>
+        <Solution>Initialize default settings upon extension install using chrome.runtime.onInstalled.</Solution>
+        <Solution>Use synchronous storage patterns (where needed) or callbacks to ensure order of operations is correct.</Solution>
+      </PossibleSolutions>
+      <PreventiveStrategies>
+        <Strategy>Implement unit tests that mock chrome.storage to ensure reliability.</Strategy>
+        <Strategy>Regularly check for quota limits to prevent silent failures (especially if storing large logs).</Strategy>
+      </PreventiveStrategies>
+    </Problem>
+    
+    <Problem>
+      <Description>Grayscale Application Conflicts</Description>
+      <PossibleSolutions>
+        <Solution>Target only relevant YouTube tab elements to avoid coloring non-YouTube pages.</Solution>
+        <Solution>Properly handle message passing between background.js and content.js to toggle filters only at the right times.</Solution>
+        <Solution>Track state in storage to avoid reapplying the filter multiple times.</Solution>
+      </PossibleSolutions>
+      <PreventiveStrategies>
+        <Strategy>Use a single CSS class that toggles the filter globally so it’s easy to add or remove it.</Strategy>
+        <Strategy>Maintain a flag in storage (e.g., isGrayscaleApplied) to check if we already applied the filter.</Strategy>
+      </PreventiveStrategies>
+    </Problem>
+  </CommonProblems>
+  
+  <FutureFeatures>
+    <Feature>
+      <Title>Analytics Dashboard</Title>
+      <Description>
+        Embed an analytics interface (in the popup or a separate page) showing usage trends, average time per session, monthly graphs, and potential usage heatmaps (e.g., busiest times).
+      </Description>
+    </Feature>
+    
+    <Feature>
+      <Title>Customizable Block Pages</Title>
+      <Description>
+        Let users personalize the block page’s aesthetic, motivational messages, or even add a personal note to reinforce their commitment to reduced usage.
+      </Description>
+    </Feature>
+    
+    <Feature>
+      <Title>Notification Alerts</Title>
+      <Description>
+        Send browser notifications as the daily limit nears. Possibly incorporate multi-step warnings at 50%, 75%, 90% usage thresholds to help users plan usage better.
+      </Description>
+    </Feature>
+    
+    <Feature>
+      <Title>Integration with Other Services</Title>
+      <Description>
+        Potentially integrate with other productivity apps or services (e.g., Trello, Slack) to unify self-monitoring workflows across multiple platforms.
+      </Description>
+    </Feature>
+    
+    <Feature>
+      <Title>Mobile Support</Title>
+      <Description>
+        Explore a companion mobile application or cross-browser extension strategy to synchronize usage data across devices (though subject to feasibility on non-Chrome platforms).
+      </Description>
+    </Feature>
+  </FutureFeatures>
+  
+  <AdditionalSections>
+    <Section>
+      <Title>Setup Instructions</Title>
+      <Description>
+        Step-by-step guide to configure the development environment, install dependencies, and load the extension for testing or production. 
+        This is critical for new contributors or automated build pipelines.
+      </Description>
+      <Steps>
+        <Step>Clone the repository from Git or another source control system.</Step>
+        <Step>Navigate to <code>chrome://extensions/</code> in Chrome.</Step>
+        <Step>Enable "Developer Mode" (toggle in top-right corner).</Step>
+        <Step>Click "Load unpacked" and select the folder containing <code>manifest.json</code>.</Step>
+        <Step>Ensure all scripts (background.js, content.js, block.js, popup.js) and HTML files (block.html, popup.html) are declared in <code>manifest.json</code>.</Step>
+        <Step>Open YouTube and confirm usage tracking, grayscale, and blocking features under the set daily limit.</Step>
+        <Step>Monitor the console logs (chrome://extensions → “Inspect views: background page”) for debugging output.</Step>
+      </Steps>
+    </Section>
+    
+    <Section>
+      <Title>Testing and Verification</Title>
+      <Description>
+        Procedures for thoroughly testing each feature. Where possible, aim to automate these tests to facilitate continuous integration.
+      </Description>
+      <Tests>
+        <Test>
+          <Title>Usage Tracking Verification</Title>
+          <Description>Confirm that active YouTube tabs are detected and that usage increments accurately.</Description>
+        </Test>
+        <Test>
+          <Title>Automatic Blocking Test</Title>
+          <Description>Simulate usage that exceeds the limit and verify redirection to block.html occurs seamlessly.</Description>
+        </Test>
+        <Test>
+          <Title>Automatic Unblocking Test</Title>
+          <Description>Check that after the block duration or midnight reset, YouTube becomes accessible again.</Description>
+        </Test>
+        <Test>
+          <Title>Manual Redirect Functionality</Title>
+          <Description>Click “Continue to YouTube” on the block page and ensure immediate redirect while logging this override event.</Description>
+        </Test>
+        <Test>
+          <Title>Popup Settings Adjustment</Title>
+          <Description>Modify the daily limit in popup.html and confirm changes take effect (e.g., usage threshold updates in real-time).</Description>
+        </Test>
+        <Test>
+          <Title>Grayscale Application</Title>
+          <Description>Approach usage limit and verify that grayscale is applied. Confirm it is removed upon block or reset.</Description>
+        </Test>
+        <Test>
+          <Title>Daily Reset Confirmation</Title>
+          <Description>Validate that usage counters reset at midnight and logs for the previous day remain intact if needed.</Description>
+        </Test>
+      </Tests>
+    </Section>
+    
+    <Section>
+      <Title>Maintenance Guidelines</Title>
+      <Description>
+        Best practices to ensure consistent, high-quality updates and expansions. This includes code organization, dependency management, and user feedback loops.
+      </Description>
+      <Guidelines>
+        <Guideline>Update dependencies regularly to maintain compatibility and security.</Guideline>
+        <Guideline>Use a clear code style (e.g., ESLint/Prettier) to enforce consistency.</Guideline>
+        <Guideline>Enable extensive logging for debugging complex user flows or race conditions.</Guideline>
+        <Guideline>Encourage user feedback (e.g., GitHub issues or direct feedback forms) to drive enhancements.</Guideline>
+        <Guideline>Maintain a CHANGELOG.md to document all new features, fixes, and version bumps.</Guideline>
+      </Guidelines>
+    </Section>
+    
+    <Section>
+      <Title>Security Considerations</Title>
+      <Description>
+        Key measures to protect user data, maintain extension integrity, and handle potential vulnerabilities within the Chrome Extension ecosystem.
+      </Description>
+      <Considerations>
+        <Consideration>Store usage data in chrome.storage (local or sync) with minimal personally identifiable information.</Consideration>
+        <Consideration>Restrict permissions in <code>manifest.json</code> to only YouTube domains and essential extension APIs.</Consideration>
+        <Consideration>Validate all user input in the popup to prevent injection or tampering (though minimal risk with local usage data).</Consideration>
+        <Consideration>Regularly review code for potential security pitfalls—Chrome guidelines often change.</Consideration>
+      </Considerations>
+    </Section>
+  </AdditionalSections>
+
+</EngineeringPlan>
